@@ -6,6 +6,7 @@ class Category(Enum):
     TCKN = "TCKN"
     IBAN = "IBAN"
     TELEFON = "TELEFON"
+    KISI = "KISI"
 
 
 @dataclass
