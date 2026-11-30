@@ -38,3 +38,9 @@ def test_isim_ve_deger_birlikte():
     assert o["metin"] == "Ali Veli, TC: 10000000146"
     assert o["etiketler"][0] == {"kategori": "KISI", "start": 0, "end": 8}
     assert o["etiketler"][1] == {"kategori": "TCKN", "start": 14, "end": 25}
+
+
+def test_unvan_etikete_girmez():
+    o = olustur("{isim} aradı.", [], "Ayşe Demir", "Dr. ")
+    assert o["metin"] == "Dr. Ayşe Demir aradı."
+    assert o["etiketler"] == [{"kategori": "KISI", "start": 4, "end": 14}]
