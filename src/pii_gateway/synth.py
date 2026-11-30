@@ -97,22 +97,28 @@ SABLONLAR = {
 }
 
 
+import re
+
+
 def olustur(sablon: str, degerler: list[tuple[str | None, str]], isim: str) -> dict:
-    sablon = sablon.replace("{isim}", isim)
-    parcalar = sablon.split("{}")
+    degerler = list(degerler)
     metin = ""
     etiketler = []
-    for i, parca in enumerate(parcalar[:-1]):
-        metin += parca
-        kategori, deger = degerler[i]
-        if kategori is not None:
+    son = 0
+    for m in re.finditer(r"\{isim\}|\{\}", sablon):
+        metin += sablon[son:m.start()]
+        if m.group() == "{isim}":
+            kategori, deger = "KISI", isim
+        else:
+            kategori, deger = degerler.pop(0)
+        if kategori is not None and deger:
             etiketler.append(
                 {"kategori": kategori, "start": len(metin), "end": len(metin) + len(deger)}
             )
         metin += deger
-    metin += parcalar[-1]
+        son = m.end()
+    metin += sablon[son:]
     return {"metin": metin, "etiketler": etiketler}
-
 
 def uret(adet: int, seed: int = 42) -> list[dict]:
     rng = random.Random(seed)
