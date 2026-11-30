@@ -1,6 +1,7 @@
 import json
 import random
 from pathlib import Path
+import re
 
 from faker import Faker
 
@@ -95,12 +96,33 @@ SABLONLAR = {
         "Raporu cuma gününe kadar göndereceğim.",
     ],
 }
+ISIM_SABLONLARI = [
+    "{isim} yarın toplantıya katılacak.",
+    "Müşteri {isim} aradı.",
+    "{isim} adına randevu oluşturuldu.",
+    "Raporu {isim} hazırladı.",
+    "Toplantı notlarını {isim} paylaştı.",
+]
+
+TEMIZ_SABLONLAR = [
+    "Merhaba, yarın toplantı var.",
+    "Raporu cuma gününe kadar göndereceğim.",
+    "Sipariş durumu kontrol edildi.",
+]
+UNVAN_HAVUZU = ["Dr.", "Prof. Dr.", "Av.", "Doç. Dr.", "Arş. Gör.", "Öğr. Gör.", "Uzm.", "Bay", "Bayan"]
 
 
-import re
+def isim_uret(fake, rng: random.Random) -> tuple[str, str]:
+    """(unvan_oneki, isim) döner. Unvan etikete girmez."""
+    isim = f"{fake.first_name()} {fake.last_name()}"
+    if rng.random() < 0.4:
+        return rng.choice(UNVAN_HAVUZU) + " ", isim
+    return "", isim
 
 
-def olustur(sablon: str, degerler: list[tuple[str | None, str]], isim: str) -> dict:
+
+
+def olustur(sablon, degerler, isim, unvan=""):
     degerler = list(degerler)
     metin = ""
     etiketler = []
@@ -108,6 +130,7 @@ def olustur(sablon: str, degerler: list[tuple[str | None, str]], isim: str) -> d
     for m in re.finditer(r"\{isim\}|\{\}", sablon):
         metin += sablon[son:m.start()]
         if m.group() == "{isim}":
+            metin += unvan          # unvan metne girer, etikete girmez
             kategori, deger = "KISI", isim
         else:
             kategori, deger = degerler.pop(0)
@@ -120,6 +143,20 @@ def olustur(sablon: str, degerler: list[tuple[str | None, str]], isim: str) -> d
     metin += sablon[son:]
     return {"metin": metin, "etiketler": etiketler}
 
+def isimli_uret(adet: int, seed: int = 42) -> list[dict]:
+    rng = random.Random(seed)
+    fake = Faker("tr_TR")
+    Faker.seed(seed)
+    sonuc = []
+    for _ in range(adet):
+        if rng.random() < 0.85:
+            sablon = rng.choice(ISIM_SABLONLARI)
+            unvan, isim = isim_uret(fake, rng)
+            sonuc.append(olustur(sablon, [], isim, unvan))
+        else:
+            sonuc.append(olustur(rng.choice(TEMIZ_SABLONLAR), [], ""))
+    return sonuc
+
 def uret(adet: int, seed: int = 42) -> list[dict]:
     rng = random.Random(seed)
     fake = Faker("tr_TR")
@@ -129,7 +166,7 @@ def uret(adet: int, seed: int = 42) -> list[dict]:
     for _ in range(adet):
         tur = rng.choice(turler)
         sablon = rng.choice(SABLONLAR[tur])
-        isim = fake.name()
+        unvan, isim = isim_uret(fake, rng)
         if tur == "tckn":
             degerler = [("TCKN", tckn_uret(rng))]
         elif tur == "iban":
@@ -144,7 +181,7 @@ def uret(adet: int, seed: int = 42) -> list[dict]:
             degerler = [(None, siparis_no_uret(rng))]
         else:
             degerler = []
-        sonuc.append(olustur(sablon, degerler, isim))
+        sonuc.append(olustur(sablon, degerler, isim, unvan))
     return sonuc
 
 
@@ -153,7 +190,16 @@ def main() -> None:
     yol = Path("data/sentetik.json")
     yol.write_text(json.dumps(veri, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(veri)} örnek yazıldı: {yol}")
+    isimli = isimli_uret(200)
+    Path("data/isimli.json").write_text(
+        json.dumps(isimli, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    print(f"{len(isimli)} isimli örnek yazıldı: data/isimli.json")
 
 
 if __name__ == "__main__":
     main()
+
+
+
+

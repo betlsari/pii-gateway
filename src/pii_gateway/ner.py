@@ -5,7 +5,7 @@ from transformers import pipeline
 from pii_gateway.models import Category, Finding
 
 MODEL_ADI = "savasy/bert-base-turkish-ner-cased"
-ESIK = 0.8
+ESIK = 0.7
 
 
 @lru_cache(maxsize=1)
@@ -15,13 +15,6 @@ def _model():
         model=MODEL_ADI,
         aggregation_strategy="simple",
     )
-
-def _kirp(metin: str, start: int, end: int) -> tuple[int, int]:
-    while end > start and metin[end - 1] in " '’":
-        end -= 1
-    while start < end and metin[start] == " ":
-        start += 1
-    return start, end
 
 def kisi_bul(metin: str, esik: float = ESIK) -> list[Finding]:
     bulgular = []
@@ -35,3 +28,18 @@ def kisi_bul(metin: str, esik: float = ESIK) -> list[Finding]:
             )
     return bulgular
 
+def _kirp(metin: str, start: int, end: int) -> tuple[int, int]:
+    while end > start and metin[end - 1] in " '’":
+        end -= 1
+    while start < end and metin[start] == " ":
+        start += 1
+    return start, end
+
+
+
+def _kelimeye_genislet(metin: str, start: int, end: int) -> tuple[int, int]:
+    while start > 0 and metin[start - 1].isalpha():
+        start -= 1
+    while end < len(metin) and metin[end].isalpha():
+        end += 1
+    return start, end
